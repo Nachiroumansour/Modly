@@ -5,6 +5,11 @@
  * Toujours passer par ces tokens — jamais de couleur/police en dur ailleurs.
  */
 
+// Deux contextes d'usage :
+//  - CLAIR (feed/publier/profil) : surface, surfaceWarm, textPrimary, textSecondary,
+//    border, accent, accentSoft, shadow.
+//  - SOMBRE immersif (detail modele) : ink, inkElevated, inkLine, textOnDark, textOnDarkMuted.
+
 export const colors = {
   // Accent unique — terracotta profond, maîtrisé.
   accent: '#BF572E',
@@ -52,6 +57,27 @@ export const radius = {
   pill: 999,
 } as const;
 
+/**
+ * Ombres douces et chaudes pour poser cartes/sheets sur fond CLAIR.
+ * iOS via shadow*, Android via elevation.
+ */
+export const shadow = {
+  card: {
+    shadowColor: '#17120F',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  sheet: {
+    shadowColor: '#17120F',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 12,
+  },
+} as const;
+
 /** Rôles typographiques : la fontFamily porte déjà la graisse (ne pas cumuler fontWeight). */
 export const typography = {
   display: { fontFamily: fonts.displayBold, fontSize: 34 },
@@ -62,5 +88,5 @@ export const typography = {
   caption: { fontFamily: fonts.body, fontSize: 12 },
 } as const;
 
-export const theme = { colors, fonts, spacing, radius, typography } as const;
+export const theme = { colors, fonts, spacing, radius, typography, shadow } as const;
 export type Theme = typeof theme;
