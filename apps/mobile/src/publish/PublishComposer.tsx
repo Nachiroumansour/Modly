@@ -54,6 +54,7 @@ export default function PublishComposer() {
   }, []);
 
   async function submit() {
+    if (publishing) return;
     if (!canPublish) return;
     setError(null);
     try {
@@ -104,6 +105,7 @@ export default function PublishComposer() {
                   <Pressable
                     key={u + i}
                     testID="remove-thumb"
+                    accessibilityLabel="Retirer cette photo"
                     onPress={() => setUris((prev) => prev.filter((_, idx) => idx !== i))}
                   >
                     <Image source={{ uri: u }} style={styles.thumb} contentFit="cover" />

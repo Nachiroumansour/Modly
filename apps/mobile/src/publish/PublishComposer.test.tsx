@@ -77,4 +77,18 @@ describe('PublishComposer', () => {
       sourceCredit: 'Pinterest',
     });
   });
+
+  it('ne publie pas tant que titre et catégorie manquent (CTA désactivé)', async () => {
+    const publish = jest.fn().mockResolvedValue(undefined);
+    mockedUsePublish.mockReturnValue({ publish, publishing: false });
+    render(<PublishComposer />);
+
+    // La galerie a renvoyé 1 photo → l'écran de composition s'affiche, mais
+    // titre + catégorie manquent → le CTA reste désactivé.
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('Boubou brodé, Robe wax…')).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText('Partager'));
+    expect(publish).not.toHaveBeenCalled();
+  });
 });
