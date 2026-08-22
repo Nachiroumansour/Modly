@@ -77,24 +77,25 @@ Les tokens clairs existent déjà (`surface #F6F1E9`, `surfaceWarm #FBF7F0`, `te
 ### B. Primitives UI (`src/ui/`)
 
 Principe : **chaque primitive de Phase 0 a un consommateur immédiat en Phase 1** (pas de
-primitive spéculative). Le `BottomSheet` partagé (signature « sheet qui remonte » d'Insta)
-n'a aucun consommateur ici — l'écran Publier est plein écran — donc il est **créé à la première
-phase-écran qui en a besoin** (feed/profil), avec refonte des 3 sheets existants à ce moment-là.
+primitive spéculative). Deux primitives sont donc reportées à la phase-écran qui les consomme :
 
-1. **`Button.tsx`** — ajouter les variantes de contexte clair : `primary` (terracotta plein sur
-   clair, texte ivoire), `secondary` (outline terracotta), en plus du `ghost` existant. Radius
-   pilule conservé. Ne pas casser les appels existants (variantes actuelles préservées).
-   → consommé par le CTA « Partager » de Publier.
+- **`BottomSheet` partagé** (signature « sheet qui remonte » d'Insta) — l'écran Publier est
+  plein écran, aucun sheet ici → créé à la première phase-écran qui en a besoin (feed/profil),
+  avec refonte des 3 sheets existants à ce moment-là.
+- **Variantes claires de `Button`** — le CTA « Partager » de Publier est un **texte inline**
+  (façon Insta, en haut à droite), pas un bouton pilule → `Button` n'est **pas modifié** en
+  Phase 1 ; ses variantes claires viendront quand un écran aura besoin d'un CTA pilule clair.
 
-2. **`TextField.tsx`** — variante claire : fond `surface`, bordure `border` discrète, focus
-   `accent`, texte `textPrimary`, placeholder `textSecondary`. Préserver l'API existante.
+1. **`TextField.tsx`** — variante claire via `tone?: 'dark' | 'light'` (**défaut `'dark'`**,
+   comportement actuel préservé) : fond `surfaceWarm`, bordure `border` discrète, texte
+   `textPrimary`, placeholder `textSecondary`. API existante inchangée.
    → consommé par Titre / Source / Description de Publier.
 
-3. **`Chip.tsx` (nouveau)** — extrait du motif chip inline du PublishWizard, en primitive
+2. **`Chip.tsx` (nouveau)** — extrait du motif chip inline du PublishWizard, en primitive
    réutilisable (contexte clair) : `label`, `active`, `onPress`.
    → consommé par la sélection de catégorie de Publier.
 
-4. **`SegmentedControl.tsx` (nouveau)** — extrait du motif segmented inline du PublishWizard :
+3. **`SegmentedControl.tsx` (nouveau)** — extrait du motif segmented inline du PublishWizard :
    `options`, `value`, `onChange` (contexte clair).
    → consommé par la bascule Inspiration / Création originale de Publier.
 
