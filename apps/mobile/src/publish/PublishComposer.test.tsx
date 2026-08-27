@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import PublishWizard from './PublishWizard';
+import PublishComposer from './PublishComposer';
 import { usePublishDesign } from '../designs/hooks';
 
 jest.mock('../designs/hooks');
@@ -9,7 +9,7 @@ jest.mock('react-native-safe-area-context', () => ({
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace, back: jest.fn() }) }));
 
-// La galerie renvoie 1 photo choisie.
+// La galerie renvoie 1 photo choisie au montage.
 jest.mock('expo-image-picker', () => ({
   requestMediaLibraryPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
   launchImageLibraryAsync: jest.fn().mockResolvedValue({
@@ -20,43 +20,34 @@ jest.mock('expo-image-picker', () => ({
 
 const mockedUsePublish = usePublishDesign as jest.MockedFunction<typeof usePublishDesign>;
 
-// Le passage à l'étape 1 dépend d'un `setState` déclenché par la résolution de la
-// promesse d'ouverture de galerie (montage), hors du cycle synchrone d'un `fireEvent`.
-// Le Pressable met un cycle d'effet supplémentaire à synchroniser sa configuration
-// interne (disabled -> enabled) après une telle mise à jour asynchrone : on retente
-// la pression dans un `waitFor` jusqu'à ce que l'étape suivante soit bien affichée,
-// sans jamais alléger les assertions finales du test.
-async function pressUntilVisible(label: string, expectAdvanced: () => void) {
+// Le CTA « Partager » est `disabled` tant que titre+catégorie manquent. Sa config
+// interne (disabled -> enabled) prend un cycle d'effet supplémentaire après le
+// setState synchrone du chip : on retente la pression dans un waitFor jusqu'à ce
+// que publish soit appelé, sans alléger les assertions finales.
+async function pressUntilCalled(label: string, fn: jest.Mock) {
   await waitFor(() => {
     fireEvent.press(screen.getByText(label));
-    expectAdvanced();
+    expect(fn).toHaveBeenCalled();
   });
 }
 
-describe('PublishWizard', () => {
+describe('PublishComposer', () => {
   beforeEach(() => mockReplace.mockClear());
 
-  it('parcourt les 3 étapes et publie une création originale (sourceCredit non envoyé)', async () => {
+  it('publie une création originale en un écran (sourceCredit non envoyé)', async () => {
     const publish = jest.fn().mockResolvedValue(undefined);
     mockedUsePublish.mockReturnValue({ publish, publishing: false });
-    render(<PublishWizard />);
+    render(<PublishComposer />);
 
-    // Étape 1 — Média : la galerie s'ouvre au montage et renvoie 1 photo.
-    await waitFor(() => expect(screen.getByText('Suivant')).toBeTruthy());
-    await pressUntilVisible('Suivant', () =>
+    // La galerie a renvoyé 1 photo → l'écran de composition s'affiche.
+    await waitFor(() =>
       expect(screen.getByPlaceholderText('Boubou brodé, Robe wax…')).toBeTruthy(),
     );
-
-    // Étape 2 — L'essentiel : titre + catégorie.
     fireEvent.changeText(screen.getByPlaceholderText('Boubou brodé, Robe wax…'), 'Ma création');
     fireEvent.press(screen.getByText('Robe'));
-    fireEvent.press(screen.getByText('Suivant'));
-
-    // Étape 3 — Finitions : passer en Création originale puis publier.
     fireEvent.press(screen.getByText('Création originale'));
-    fireEvent.press(screen.getByText('Publier'));
 
-    await waitFor(() => expect(publish).toHaveBeenCalled());
+    await pressUntilCalled('Partager', publish);
     expect(publish.mock.calls[0][0]).toMatchObject({
       uris: ['file:///photo1.jpg'],
       title: 'Ma création',
@@ -70,24 +61,34 @@ describe('PublishWizard', () => {
   it('publie une inspiration avec source', async () => {
     const publish = jest.fn().mockResolvedValue(undefined);
     mockedUsePublish.mockReturnValue({ publish, publishing: false });
-    render(<PublishWizard />);
+    render(<PublishComposer />);
 
-    await waitFor(() => expect(screen.getByText('Suivant')).toBeTruthy());
-    await pressUntilVisible('Suivant', () =>
+    await waitFor(() =>
       expect(screen.getByPlaceholderText('Boubou brodé, Robe wax…')).toBeTruthy(),
     );
     fireEvent.changeText(screen.getByPlaceholderText('Boubou brodé, Robe wax…'), 'Inspiration');
     fireEvent.press(screen.getByText('Boubou'));
-    fireEvent.press(screen.getByText('Suivant'));
-
-    // Étape 3 : Inspiration est le défaut → le champ Source apparaît.
+    // Inspiration est le défaut → le champ Source est visible.
     fireEvent.changeText(screen.getByPlaceholderText('Crédit ou lien (optionnel)'), 'Pinterest');
-    fireEvent.press(screen.getByText('Publier'));
 
-    await waitFor(() => expect(publish).toHaveBeenCalled());
+    await pressUntilCalled('Partager', publish);
     expect(publish.mock.calls[0][0]).toMatchObject({
       postType: 'INSPIRATION',
       sourceCredit: 'Pinterest',
     });
+  });
+
+  it('ne publie pas tant que titre et catégorie manquent (CTA désactivé)', async () => {
+    const publish = jest.fn().mockResolvedValue(undefined);
+    mockedUsePublish.mockReturnValue({ publish, publishing: false });
+    render(<PublishComposer />);
+
+    // La galerie a renvoyé 1 photo → l'écran de composition s'affiche, mais
+    // titre + catégorie manquent → le CTA reste désactivé.
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('Boubou brodé, Robe wax…')).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByText('Partager'));
+    expect(publish).not.toHaveBeenCalled();
   });
 });

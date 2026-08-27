@@ -1,1 +1,1 @@
-export { default } from '../src/publish/PublishWizard';
+export { default } from '../src/publish/PublishComposer';
